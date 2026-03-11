@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KPI Probation Dashboard - Premium Redesign</title>
+
+    <!-- Font & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=League+Spartan:wght@700;800&family=Playfair+Display:ital,wght@1,600;1,700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- Library Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+      :root {
+        --navy: #135a86;
+        --beige: #dbbfa0;
+        --yellow: #fed818;
+        --cream: #fffd5f;
+        --charcoal: #363430;
+
+        --bg: #fdfcf9;
+        --card-bg: #ffffff;
+        --text-main: var(--charcoal);
+        --text-muted: #6b6a67;
+        --border: var(--beige);
+        --input-bg: #fcfaf7;
+
+        --font-heading: "League Spartan", sans-serif;
+        --font-body: "Poppins", sans-serif;
+        --font-italic: "Playfair Display", serif;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text-main);
+        font-family: var(--font-body);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* --- DASHBOARD UI STYLES --- */
+      .app-header {
+        background: var(--navy);
+        padding: 24px 40px;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      }
+      .app-header h1 {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: 26px;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+      }
+      .app-header .status {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--yellow);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-family: var(--font-heading);
+      }
+
+      .wrap {
+        max-width: 1100px;
+        margin: 40px auto;
+        padding: 0 24px;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 40px;
+        box-shadow: 8px 8px 0px var(--beige);
+        margin-bottom: 32px;
+      }
+
+      h2 {
+        font-family: var(--font-heading);
+        font-size: 20px;
+        margin: 32px 0 20px;
+        color: var(--navy);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        border-left: 5px solid var(--yellow);
+        padding-left: 15px;
+      }
+
+      .profile-badge {
+        display: inline-flex;
+        background: var(--input-bg);
+        border: 1px solid var(--beige);
+        color: var(--navy);
+        padding: 12px 24px;
+        border-radius: 4px;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        margin-bottom: 25px;
+        gap: 12px;
+        align-items: center;
+        font-size: 14px;
+      }
+
+      .tabs-wrapper {
+        display: flex;
+        justify-content: flex-start;
+        margin-bottom: 32px;
+        gap: 10px;
+      }
+      .tab {
+        padding: 12px 28px;
+        cursor: pointer;
+        font-family: var(--font-heading);
+        font-weight: 800;
+        color: var(--text-muted);
+        transition: 0.3s;
+        border: 1px solid var(--beige);
+        background: white;
+        border-radius: 4px;
+      }
+      .tab.active {
+        background: var(--navy);
+        color: white;
+        border-color: var(--navy);
+        box-shadow: 4px 4px 0px var(--yellow);
+      }
+
+      .grid,
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 24px;
+      }
+
+      .input-group label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--charcoal);
+        margin-bottom: 10px;
+        font-family: var(--font-heading);
+        letter-spacing: 0.5px;
+      }
+
+      input,
+      select {
+        background: var(--input-bg);
+        border: 2px solid var(--beige);
+        border-radius: 4px;
+        padding: 14px;
+        font-family: var(--font-body);
+        color: var(--charcoal);
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 14px;
+        transition: 0.2s;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--navy);
+        background: white;
+      }
+
+      .btns {
+        display: flex;
+        gap: 15px;
+        margin-top: 40px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 16px 32px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: var(--font-heading);
+        font-weight: 800;
+        border: none;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      button.primary {
+        background: var(--yellow);
+        color: var(--charcoal);
+      }
+      button.primary:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 4px 4px 0px var(--navy);
+      }
+      button.save {
+        background: var(--navy);
+        color: white;
+      }
+      button.save:hover {
+        background: #0d4469;
+      }
+      button.danger {
+        background: white;
+        color: #d00;
+        border: 1px solid #d00;
+      }
+
+      .result-card {
+        border: 2px solid var(--navy);
+        padding: 0;
+        overflow: hidden;
+        display: none;
+      }
+      .result-card.active {
+        display: block;
+      }
+
+      .result-header {
+        background: var(--navy);
+        color: white;
+        padding: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .score-display strong {
+        font-family: var(--font-heading);
+        font-size: 72px;
+        color: var(--yellow);
+        line-height: 1;
+      }
+
+      .grade-badge {
+        font-family: var(--font-heading);
+        font-size: 24px;
+        background: var(--yellow);
+        color: var(--charcoal);
+        padding: 8px 24px;
+        display: inline-block;
+        margin-bottom: 15px;
+        font-weight: 800;
+        border-radius: 4px;
+      }
+
+      .kpi-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+      }
+      .kpi-table th {
+        background: var(--input-bg);
+        text-align: left;
+        padding: 20px;
+        font-family: var(--font-heading);
+        color: var(--navy);
+        border-bottom: 2px solid var(--beige);
+      }
+      .kpi-table td {
+        padding: 20px;
+        border-bottom: 1px solid var(--beige);
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(54, 52, 48, 0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+      }
+      .modal-content {
+        background: white;
+        width: 95%;
+        max-width: 900px;
+        border-radius: 4px;
+        padding: 0;
+        overflow-y: auto;
+        max-height: 90vh;
+        position: relative;
+      }
+      .modal-inner {
+        padding: 40px;
+      }
+
+      .history-card {
+        background: white;
+        border: 1px solid var(--beige);
+        padding: 20px;
+        margin-bottom: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: 0.3s;
+      }
+      .history-card:hover {
+        border-color: var(--navy);
+      }
+      .history-card .info {
+        font-family: var(--font-italic);
+        font-size: 18px;
+      }
+      .history-card .score-circle {
+        background: var(--navy);
+        color: white;
+        width: 55px;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-family: var(--font-heading);
+        font-weight: 800;
+        font-size: 18px;
+        border: 3px solid var(--yellow);
+      }
+
+      /* --- FORMAL REPORT STYLING (UNTUK PDF) --- */
+      #pdf-template {
+        display: none; /* Sembunyikan dari layar, hanya untuk generate PDF */
+        width: 800px; /* Ukuran optimal untuk capture kualitas tinggi */
+        background: white;
+        color: var(--charcoal);
+        margin: 0;
+        padding: 0;
+      }
+      .pdf-page {
+        padding: 40px 60px; /* Jarak tepi kertas yang ideal */
+        background: white;
+        min-height: 1000px;
+      }
+      .report-header {
+        border-bottom: 3px solid var(--navy);
+        padding-bottom: 20px;
+        margin-bottom: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .report-title {
+        font-family: var(--font-heading);
+        font-size: 28px;
+        color: var(--navy);
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .report-meta {
+        font-size: 11px;
+        color: #666;
+        text-align: right;
+        line-height: 1.6;
+      }
+      .report-info-row {
+        display: flex;
+        gap: 40px;
+        margin-bottom: 25px;
+      }
+      .report-info-item {
+        flex: 1;
+      }
+      .report-info-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: #999;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+      }
+      .report-info-value {
+        font-family: var(--font-heading);
+        font-size: 18px;
+        color: var(--charcoal);
+      }
+
+      .report-section-title {
+        font-family: var(--font-heading);
+        background: #f4f4f4;
+        padding: 10px 15px;
+        font-size: 13px;
+        margin-top: 30px;
+        margin-bottom: 12px;
+        color: var(--navy);
+        border-left: 4px solid var(--yellow);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+      }
+      .report-table th,
+      .report-table td {
+        border: 1px solid #eee;
+        padding: 12px 15px;
+        font-size: 13px;
+        text-align: left;
+      }
+      .report-table th {
+        background: #fafafa;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        color: #555;
+        border-bottom: 2px solid #ddd;
+      }
+      .report-summary-box {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-top: 20px;
+      }
+      .summary-item {
+        border: 1px solid #ddd;
+        padding: 15px;
+        border-radius: 4px;
+        text-align: center;
+        background: #fff;
+      }
+      .summary-label {
+        font-size: 10px;
+        color: #888;
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: block;
+      }
+      .summary-value {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--navy);
+        font-family: var(--font-heading);
+        margin: 0;
+      }
+      .report-conclusion {
+        font-family: var(--font-formal);
+        font-style: italic;
+        background: #fffdf2;
+        padding: 20px;
+        border: 1px solid #faeeb4;
+        font-size: 14px;
+        line-height: 1.7;
+        color: #444;
+        border-radius: 4px;
+      }
+      .report-footer {
+        margin-top: 60px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .sign-box {
+        text-align: center;
+        width: 200px;
+      }
+      .sign-line {
+        border-top: 1px solid #333;
+        margin-top: 70px;
+        padding-top: 8px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1><i class="fa-solid fa-chart-line"></i> KPI Probation</h1>
+      <div class="status" id="dbStatusIndicator">
+        <i class="fa-solid fa-circle-notch loader-spin" id="syncLoader"></i>
+        <span id="dbStatus">Menghubungkan Database...</span>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="card">
+        <div class="profile-badge" id="profileBadge"><i class="fa-solid fa-user-circle"></i> Memuat Sesi...</div>
+
+        <div class="tabs-wrapper">
+          <div class="tab active" id="tabWeekly" onclick="switchTab('weekly')">INPUT DATA</div>
+          <div class="tab" id="tabMonthly" onclick="switchTab('monthly')">RIWAYAT & TREN</div>
+        </div>
+
+        <div id="viewWeekly">
+          <h2>Informasi Dasar</h2>
+          <div class="grid-3">
+            <div class="input-group">
+              <label>Divisi</label
+              ><select id="divisionSelect"></select>
+            </div>
+            <div class="input-group">
+              <label>Nama Karyawan</label
+              ><select id="employeeSelect"></select>
+            </div>
+            <div class="input-group"><label>Tanggal Penilaian</label><input type="date" id="reviewDate" /></div>
+          </div>
+
+          <h2>Metrik Kinerja</h2>
+          <div class="grid">
+            <div class="input-group"><label>Target Hari Kerja</label><input id="targetDays" type="number" value="5" /></div>
+            <div class="input-group"><label>Efektif Hadir</label><input id="daysPresent" type="number" value="5" /></div>
+            <div class="input-group"><label>Frekuensi Telat</label><input id="lateCount" type="number" value="0" /></div>
+            <div class="input-group"><label id="lblTaskTarget">Target Task</label><input id="taskTarget" type="number" value="10" /></div>
+            <div class="input-group"><label id="lblTaskDone">Task Selesai</label><input id="taskDone" type="number" value="10" /></div>
+            <div class="input-group"><label id="lblTargetAchievement">Achievement %</label><input id="targetAchievement" type="number" value="100" /></div>
+          </div>
+
+          <h2>Penilaian Soft Skills (0-10)</h2>
+          <div class="grid">
+            <div class="input-group"><label>Sikap & Respon</label><input id="attitudeManual" type="number" min="0" max="10" value="8" /></div>
+            <div class="input-group"><label>Problem Solving</label><input id="problemManual" type="number" min="0" max="10" value="8" /></div>
+            <div class="input-group"><label>Kolaborasi Tim</label><input id="collabManual" type="number" min="0" max="10" value="8" /></div>
+            <div class="input-group"><label>Ownership</label><input id="ownerManual" type="number" min="0" max="10" value="8" /></div>
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="btnCalc">KALKULASI SKOR</button>
+            <!-- Tombol Simpan -->
+            <button id="btnSave" class="save" style="display: none">SIMPAN PERMANEN</button>
+            <button id="btnReset" class="danger">RESET FORM</button>
+          </div>
+        </div>
+
+        <div id="viewMonthly" style="display: none">
+          <div class="chart-container" id="trendChartWrapper" style="display: none; height: 320px; border: 1px solid var(--beige); margin-bottom: 30px; padding: 20px">
+            <canvas id="trendChart"></canvas>
+          </div>
+          <div id="historyContainer"></div>
+          <div class="btns">
+            <button class="primary" id="btnCalcMonthly" onclick="generateMonthlyReport()" disabled>DOWNLOAD LAPORAN BULANAN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HASIL MINGGUAN -->
+      <div class="card result-card" id="resultCard">
+        <div class="result-header">
+          <div class="score-display">
+            <div class="label" style="font-weight: 700">WEEKLY FINAL SCORE</div>
+            <strong id="totalScore">0</strong>
+          </div>
+          <div class="recommendation-box">
+            <div id="gradePill" class="grade-badge">GRADE -</div>
+            <div id="recommendation" style="font-family: var(--font-italic); font-style: italic; color: var(--cream)">Menunggu Kalkulasi...</div>
+          </div>
+        </div>
+
+        <!-- BAGIAN TABEL DAN RADAR -->
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px">
+          <div style="flex: 1; min-width: 300px">
+            <table class="kpi-table">
+              <thead>
+                <tr>
+                  <th>ASPEK PENILAIAN</th>
+                  <th>DETAIL DATA</th>
+                  <th>BOBOT SKOR</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <!-- FIX: Elemen Radar Chart yang tadi hilang -->
+          <div style="flex: 1; min-width: 300px; height: 350px">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="monthlyModal">
+      <div class="modal-content">
+        <div class="result-header">
+          <h2 style="color: white; border: none; margin: 0; font-family: var(--font-heading)">MONTHLY REPORT PREVIEW</h2>
+          <button class="close-modal" style="background: none; color: white; font-size: 24px; border: none; cursor: pointer" onclick="closeModal()">&times;</button>
+        </div>
+        <div id="monthlyContent"></div>
+      </div>
+    </div>
+
+    <!-- --- FORMAL PDF TEMPLATE (HIDDEN) --- -->
+    <div id="pdf-template">
+      <div class="pdf-page">
+        <div class="report-header">
+          <div>
+            <div style="font-size: 10px; font-weight: 800; color: #888; letter-spacing: 2px; margin-bottom: 5px">OFFICIAL PERFORMANCE REPORT</div>
+            <h1 class="report-title">LAPORAN EVALUASI PROBATION</h1>
+          </div>
+          <div class="report-meta">
+            <p id="pdf-date-issued" style="margin: 0"></p>
+            <p id="pdf-ref-id" style="margin: 0; font-weight: 700; color: var(--navy)"></p>
+          </div>
+        </div>
+
+        <div class="report-info-row">
+          <div class="report-info-item">
+            <div class="report-info-label">Nama Karyawan</div>
+            <div id="pdf-emp-name" class="report-info-value"></div>
+          </div>
+          <div class="report-info-item">
+            <div class="report-info-label">Divisi / Departemen</div>
+            <div id="pdf-div-name" class="report-info-value"></div>
+          </div>
+        </div>
+
+        <div class="report-section-title">Ringkasan Performa Kumulatif</div>
+        <div class="report-summary-box">
+          <div class="summary-item">
+            <span class="summary-label">Rerata Skor Akhir</span>
+            <p id="pdf-avg-score" class="summary-value"></p>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Grade Kumulatif</span>
+            <p id="pdf-grade" class="summary-value"></p>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Jumlah Sesi</span>
+            <p id="pdf-session-count" class="summary-value"></p>
+          </div>
+        </div>
+
+        <div class="report-section-title">Rincian Penilaian Aspek</div>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ASPEK EVALUASI</th>
+              <th>RERATA DETAIL</th>
+              <th>KONTRIBUSI SKOR</th>
+            </tr>
+          </thead>
+          <tbody id="pdf-table-body"></tbody>
+        </table>
+
+        <div class="report-section-title">Kesimpulan & Rekomendasi</div>
+        <div id="pdf-conclusion" class="report-conclusion"></div>
+
+        <div class="report-footer">
+          <div class="sign-box">
+            <p style="font-size: 10px; margin-bottom: 5px">Dicetak Otomatis Sistem:</p>
+            <p id="pdf-print-date" style="font-size: 10px; color: #666; margin-bottom: 60px"></p>
+            <div class="sign-line">Sistem KPI Digital</div>
+          </div>
+          <div class="sign-box">
+            <p style="font-size: 11px; margin-bottom: 65px">Menyetujui,</p>
+            <div class="sign-line">Manajer HR / Terkait</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /** --- CONFIG SUPABASE --- **/
+      const supabaseUrl = "https://ovdlzczprhrmjteokdzm.supabase.co";
+      const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92ZGx6Y3pwcmhybWp0ZW9rZHptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1ODIwNTQsImV4cCI6MjA4ODE1ODA1NH0.Wvvv1e1Q0EnTZNrRe0yuYpSu4Rmfo7ity0n-72gCpGc";
+      const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+      const companyData = {
+        "Digital Marketing": { employees: ["Idris"], suffix: "dm", fields: { t: "target_campaign", d: "publish_campaign", a: "roas" }, labels: ["Target Ads", "Ads Publish", "ROAS %"] },
+        Marketing: { employees: ["Lude", "Putri"], suffix: "mk", fields: { t: "target_activity", d: "done_event", a: "target_sales" }, labels: ["Target Event", "Event Selesai", "Sales %"] },
+        "Finance HR": { employees: ["Dita", "Yulia"], suffix: "hr", fields: { t: "target_report", d: "report", a: "akurasi_data" }, labels: ["Target Laporan", "Laporan Done", "Akurasi %"] },
+        Design: { employees: ["Aida", "Apay", "Rendy", "Ichsan"], suffix: "ds", fields: { t: "target_brief", d: "asset_design", a: "kualitas" }, labels: ["Target Brief", "Design Done", "Kualitas %"] },
+        Operation: { employees: ["Derajat"], suffix: "op", fields: { t: "target_op", d: "masalah_done", a: "pencapaian_op" }, labels: ["Target Tiket", "Tiket Selesai", "SLA %"] },
+        IT: { employees: ["Salman", "Rafly"], suffix: "it", fields: { t: "target_fitur", d: "fitur_done", a: "fix_bug" }, labels: ["Target Fitur", "Fitur Done", "Zero Bug %"] },
+      };
+
+      let currentHistory = [];
+      let radarChart = null;
+      let trendChart = null;
+
+      function getFinalScore(data) {
+        const sPresence = (data.present / data.targetDays) * 15 || 0;
+        const sLate = data.late === 0 ? 10 : data.late === 1 ? 5 : 0;
+        const sTask = (data.taskDone / data.taskTarget) * 15 || 0;
+        let sAch = 5;
+        if (data.ach >= 100) sAch = 20;
+        else if (data.ach >= 80) sAch = 15;
+        else if (data.ach >= 60) sAch = 10;
+        const softTotal = (data.sikap || 0) + (data.prob || 0) + (data.collab || 0) + (data.owner || 0);
+        const sSoft = Math.min(40, softTotal);
+        const total = Math.round(sPresence + sLate + sTask + sAch + sSoft);
+        let grade = "D",
+          rec = "Rekomendasi: Tidak Lanjut";
+        if (total >= 90) {
+          grade = "A";
+          rec = "Sangat Layak Lulus";
+        } else if (total >= 75) {
+          grade = "B";
+          rec = "Layak Lanjutkan";
+        } else if (total >= 65) {
+          grade = "C";
+          rec = "Perpanjang Probation";
+        }
+
+        return {
+          total,
+          grade,
+          rec,
+          breakdown: [
+            { n: "KEHADIRAN", v: `${data.present.toFixed(1)}/${data.targetDays.toFixed(1)} Hari`, s: Math.round(sPresence), w: 15 },
+            { n: "KEDISIPLINAN", v: `${data.late.toFixed(1)} Telat`, s: Math.round(sLate), w: 10 },
+            { n: "KINERJA TASK", v: `${data.taskDone.toFixed(1)}/${data.taskTarget.toFixed(1)} Selesai`, s: Math.round(sTask), w: 15 },
+            { n: "PENCAPAIAN", v: `${data.ach.toFixed(1)}%`, s: Math.round(sAch), w: 20 },
+            { n: "SOFT SKILLS", v: `${softTotal.toFixed(1)}/40 Poin`, s: Math.round(sSoft), w: 40 },
+          ],
+        };
+      }
+
+      async function init() {
+        const divSel = document.getElementById("divisionSelect");
+        Object.keys(companyData).forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = d;
+          opt.textContent = d;
+          divSel.appendChild(opt);
+        });
+        divSel.onchange = updateEmployees;
+        document.getElementById("employeeSelect").onchange = onEmpChange;
+        document.getElementById("reviewDate").value = new Date().toISOString().split("T")[0];
+        updateEmployees();
+        checkConn();
+      }
+
+      async function checkConn() {
+        const { error } = await supabaseClient.from("kpi_probation").select("id").limit(1);
+        const statusEl = document.getElementById("dbStatus");
+        if (error) {
+          statusEl.textContent = "Database Offline";
+        } else {
+          statusEl.textContent = "Sistem Online & Terkoneksi";
+          document.getElementById("syncLoader").className = "fa-solid fa-check-double";
+          document.getElementById("dbStatusIndicator").style.color = "#fff";
+        }
+      }
+
+      function updateEmployees() {
+        const div = document.getElementById("divisionSelect").value;
+        const empSel = document.getElementById("employeeSelect");
+        const meta = companyData[div];
+        empSel.innerHTML = "";
+        meta.employees.forEach((e) => {
+          const opt = document.createElement("option");
+          opt.value = e;
+          opt.textContent = e;
+          empSel.appendChild(opt);
+        });
+        document.getElementById("lblTaskTarget").textContent = meta.labels[0];
+        document.getElementById("lblTaskDone").textContent = meta.labels[1];
+        document.getElementById("lblTargetAchievement").textContent = meta.labels[2];
+        onEmpChange();
+      }
+
+      function onEmpChange() {
+        const d = document.getElementById("divisionSelect").value;
+        const e = document.getElementById("employeeSelect").value;
+        document.getElementById("profileBadge").innerHTML = `<i class="fa-solid fa-user-circle"></i> ${d} | ${e}`;
+        if (document.getElementById("viewMonthly").style.display !== "none") fetchHistory();
+      }
+
+      document.getElementById("btnCalc").onclick = () => {
+        try {
+          const inputs = {
+            targetDays: parseFloat(document.getElementById("targetDays").value) || 5,
+            present: parseFloat(document.getElementById("daysPresent").value) || 0,
+            late: parseFloat(document.getElementById("lateCount").value) || 0,
+            taskTarget: parseFloat(document.getElementById("taskTarget").value) || 1,
+            taskDone: parseFloat(document.getElementById("taskDone").value) || 0,
+            ach: parseFloat(document.getElementById("targetAchievement").value) || 0,
+            sikap: parseFloat(document.getElementById("attitudeManual").value) || 0,
+            prob: parseFloat(document.getElementById("problemManual").value) || 0,
+            collab: parseFloat(document.getElementById("collabManual").value) || 0,
+            owner: parseFloat(document.getElementById("ownerManual").value) || 0,
+          };
+
+          const res = getFinalScore(inputs);
+          renderResult(res);
+
+          // --- PAKSA TOMBOL SIMPAN MUNCUL ---
+          const btnSave = document.getElementById("btnSave");
+          btnSave.style.display = "inline-flex";
+        } catch (e) {
+          console.error("Calculation Error:", e);
+        }
+      };
+
+      function renderResult(res) {
+        document.getElementById("resultCard").classList.add("active");
+        document.getElementById("totalScore").textContent = res.total;
+        document.getElementById("gradePill").textContent = `GRADE ${res.grade}`;
+        document.getElementById("recommendation").textContent = res.rec;
+        document.getElementById("tbody").innerHTML = res.breakdown
+          .map(
+            (b) => `
+          <tr><td>${b.n}</td><td style="font-family: var(--font-italic); font-style: italic;">${b.v}</td><td>${b.s} / ${b.w}</td></tr>
+        `,
+          )
+          .join("");
+
+        // Panggil Radar
+        drawRadar(res.breakdown, "radarChart");
+        document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+      }
+
+      function drawRadar(data, canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) {
+          console.warn("Canvas element not found!");
+          return;
+        }
+        const ctx = canvas.getContext("2d");
+        if (canvasId === "radarChart" && radarChart) radarChart.destroy();
+        radarChart = new Chart(ctx, {
+          type: "radar",
+          data: {
+            labels: data.map((d) => d.n),
+            datasets: [
+              {
+                data: data.map((d) => (d.s / d.w) * 100),
+                backgroundColor: "rgba(19, 90, 134, 0.15)",
+                borderColor: "#135A86",
+                borderWidth: 2,
+                pointBackgroundColor: "#FED818",
+                pointRadius: 4,
+              },
+            ],
+          },
+          options: { scales: { r: { beginAtZero: true, max: 100, ticks: { display: false } } }, plugins: { legend: { display: false } } },
+        });
+      }
+
+      document.getElementById("btnSave").onclick = async () => {
+        const btn = document.getElementById("btnSave");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> MENYIMPAN...';
+        try {
+          const div = document.getElementById("divisionSelect").value;
+          const meta = companyData[div];
+          const { data: master, error: e1 } = await supabaseClient
+            .from("kpi_probation")
+            .insert([{ role: div, karyawan: document.getElementById("employeeSelect").value, start_date: document.getElementById("reviewDate").value }])
+            .select()
+            .single();
+          if (e1) throw e1;
+          const { data: detail, error: e2 } = await supabaseClient
+            .from("kpi_probation_dt")
+            .insert([
+              {
+                kpi_probation_id: master.id,
+                target_work_day: parseInt(document.getElementById("targetDays").value),
+                efektif_work_day: parseInt(document.getElementById("daysPresent").value),
+                late: parseInt(document.getElementById("lateCount").value),
+                sikap: parseInt(document.getElementById("attitudeManual").value),
+                problem_solving: parseInt(document.getElementById("problemManual").value),
+                kolaborasi: parseInt(document.getElementById("collabManual").value),
+                ownership: parseInt(document.getElementById("ownerManual").value),
+              },
+            ])
+            .select()
+            .single();
+          if (e2) throw e2;
+          const spec = { kpi_probation_dt_id: detail.id };
+          spec[meta.fields.t] = parseInt(document.getElementById("taskTarget").value);
+          spec[meta.fields.d] = parseInt(document.getElementById("taskDone").value);
+          spec[meta.fields.a] = parseInt(document.getElementById("targetAchievement").value);
+          await supabaseClient.from(`kpi_probation_dt_${meta.suffix}`).insert([spec]);
+          alert("Berhasil disimpan ke Cloud Database.");
+          switchTab("monthly");
+        } catch (err) {
+          alert("Gagal: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "SIMPAN PERMANEN";
+        }
+      };
+
+      async function fetchHistory() {
+        const emp = document.getElementById("employeeSelect").value;
+        const div = document.getElementById("divisionSelect").value;
+        const meta = companyData[div];
+        const { data, error } = await supabaseClient.from("kpi_probation").select(`*, kpi_probation_dt(*, kpi_probation_dt_${meta.suffix}(*))`).eq("karyawan", emp).order("start_date", { ascending: false });
+        if (error) return;
+        currentHistory = data;
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const container = document.getElementById("historyContainer");
+        const div = document.getElementById("divisionSelect").value;
+        const meta = companyData[div];
+        if (currentHistory.length === 0) {
+          container.innerHTML = "<p style='text-align:center; padding:40px;'>Riwayat kosong.</p>";
+          return;
+        }
+        container.innerHTML = currentHistory
+          .map((item) => {
+            const dt = item.kpi_probation_dt?.[0];
+            const sp = dt?.[`kpi_probation_dt_${meta.suffix}`]?.[0];
+            const sc = getFinalScore({
+              targetDays: dt?.target_work_day || 5,
+              present: dt?.efektif_work_day || 0,
+              late: dt?.late || 0,
+              taskTarget: sp?.[meta.fields.t] || 1,
+              taskDone: sp?.[meta.fields.d] || 0,
+              ach: sp?.[meta.fields.a] || 0,
+              sikap: dt?.sikap,
+              prob: dt?.problem_solving,
+              collab: dt?.kolaborasi,
+              owner: dt?.ownership,
+            });
+            return `
+            <div class="history-card">
+              <div class="info"><strong>${item.start_date}</strong><br><small>Grade ${sc.grade}</small></div>
+              <div style="display:flex; align-items:center; gap:25px">
+                <div class="score-circle">${sc.total}</div>
+                <button class="danger" style="padding:10px" onclick="deleteRec(${item.id})"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+          `;
+          })
+          .join("");
+        document.getElementById("btnCalcMonthly").disabled = false;
+        drawTrend();
+      }
+
+      function drawTrend() {
+        const ctx = document.getElementById("trendChart").getContext("2d");
+        const div = document.getElementById("divisionSelect").value;
+        const meta = companyData[div];
+        if (trendChart) trendChart.destroy();
+        const data = [...currentHistory].reverse();
+        const scores = data.map((item) => {
+          const dt = item.kpi_probation_dt?.[0];
+          const sp = dt?.[`kpi_probation_dt_${meta.suffix}`]?.[0];
+          return getFinalScore({
+            targetDays: dt?.target_work_day || 5,
+            present: dt?.efektif_work_day || 0,
+            late: dt?.late || 0,
+            taskTarget: sp?.[meta.fields.t] || 1,
+            taskDone: sp?.[meta.fields.d] || 0,
+            ach: sp?.[meta.fields.a] || 0,
+            sikap: dt?.sikap,
+            prob: dt?.problem_solving,
+            collab: dt?.kolaborasi,
+            owner: dt?.ownership,
+          }).total;
+        });
+        document.getElementById("trendChartWrapper").style.display = "block";
+        trendChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: data.map((d) => d.start_date),
+            datasets: [{ data: scores, borderColor: "#135A86", backgroundColor: "rgba(19, 90, 134, 0.05)", fill: true, tension: 0.4, borderWidth: 3 }],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+        });
+      }
+
+      async function deleteRec(id) {
+        if (confirm("Hapus?")) {
+          await supabaseClient.from("kpi_probation").delete().eq("id", id);
+          fetchHistory();
+        }
+      }
+
+      function switchTab(t) {
+        document.querySelectorAll(".tab").forEach((el) => el.classList.remove("active"));
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.add("active");
+        document.getElementById("viewWeekly").style.display = t === "weekly" ? "block" : "none";
+        document.getElementById("viewMonthly").style.display = t === "monthly" ? "block" : "none";
+        document.getElementById("resultCard").classList.remove("active");
+        if (t === "monthly") fetchHistory();
+      }
+
+      function generateMonthlyReport() {
+        const div = document.getElementById("divisionSelect").value;
+        const emp = document.getElementById("employeeSelect").value;
+        const meta = companyData[div];
+        const count = currentHistory.length;
+        if (count === 0) return;
+
+        let avgData = { targetDays: 0, present: 0, late: 0, taskTarget: 0, taskDone: 0, ach: 0, sikap: 0, prob: 0, collab: 0, owner: 0 };
+        currentHistory.forEach((item) => {
+          const dt = item.kpi_probation_dt?.[0];
+          const sp = dt?.[`kpi_probation_dt_${meta.suffix}`]?.[0];
+          avgData.targetDays += dt?.target_work_day || 0;
+          avgData.present += dt?.efektif_work_day || 0;
+          avgData.late += dt?.late || 0;
+          avgData.taskTarget += sp?.[meta.fields.t] || 0;
+          avgData.taskDone += sp?.[meta.fields.d] || 0;
+          avgData.ach += sp?.[meta.fields.a] || 0;
+          avgData.sikap += dt?.sikap || 0;
+          avgData.prob += dt?.problem_solving || 0;
+          avgData.collab += dt?.kolaborasi || 0;
+          avgData.owner += dt?.ownership || 0;
+        });
+        Object.keys(avgData).forEach((key) => (avgData[key] /= count));
+        const final = getFinalScore(avgData);
+
+        const now = new Date();
+        document.getElementById("pdf-date-issued").textContent = `Tanggal Terbit: ${now.toLocaleDateString("id-ID")}`;
+        document.getElementById("pdf-ref-id").textContent = `Ref: KPI/${meta.suffix.toUpperCase()}/${now.getTime()}`;
+        document.getElementById("pdf-emp-name").textContent = emp;
+        document.getElementById("pdf-div-name").textContent = div;
+        document.getElementById("pdf-avg-score").textContent = final.total;
+        document.getElementById("pdf-grade").textContent = final.grade;
+        document.getElementById("pdf-session-count").textContent = count;
+        document.getElementById("pdf-print-date").textContent = now.toLocaleString("id-ID");
+        document.getElementById("pdf-conclusion").innerHTML =
+          `Berdasarkan data <b>${count} sesi</b> evaluasi mingguan, karyawan atas nama <b>${emp}</b> telah menyelesaikan peninjauan kinerja bulanan. Hasil rerata skor akhir sebesar <b>${final.total}</b> dengan klasifikasi <b>Grade ${final.grade}</b>. Rekomendasi manajerial saat ini: <b>${final.rec}</b>.`;
+
+        document.getElementById("pdf-table-body").innerHTML = final.breakdown
+          .map(
+            (b) => `
+          <tr>
+            <td>${b.n}</td>
+            <td style="font-family: var(--font-italic); font-style: italic;">${b.v}</td>
+            <td style="font-weight:700; color:var(--navy)">${b.s} / ${b.w}</td>
+          </tr>
+        `,
+          )
+          .join("");
+
+        document.getElementById("monthlyModal").style.display = "flex";
+        document.getElementById("monthlyContent").innerHTML = `
+          <div class="modal-inner">
+            <div style="text-align:center; padding: 20px 0;">
+              <p style="margin:0; font-family:var(--font-heading); color:var(--navy); font-size:18px;">REPORT READY: ${emp}</p>
+              <p style="font-size:12px; color:#888;">Dokumen telah disiapkan dalam format formal A4.</p>
+            </div>
+            <div class="btns" style="justify-content: center; margin-top: 20px;">
+              <button class="primary" onclick="exportToFormalPDF('${emp}')">EXPORT FORMAL PDF</button>
+              <button onclick="closeModal()">BATAL</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function exportToFormalPDF(empName) {
+        const element = document.getElementById("pdf-template");
+        element.style.display = "block";
+        const opt = {
+          margin: 0,
+          filename: `KPI_Formal_${empName.replace(/\s+/g, "_")}.pdf`,
+          image: { type: "jpeg", quality: 1 },
+          html2canvas: { scale: 3, useCORS: true, letterRendering: true, y: 0, scrollY: 0 },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        };
+        html2pdf()
+          .set(opt)
+          .from(element)
+          .save()
+          .then(() => {
+            element.style.display = "none";
+          });
+      }
+
+      function getFinalScoreFromHistory(item, meta) {
+        const dt = item.kpi_probation_dt?.[0];
+        const sp = dt?.[`kpi_probation_dt_${meta.suffix}`]?.[0];
+        return getFinalScore({
+          targetDays: dt?.target_work_day || 5,
+          present: dt?.efektif_work_day || 0,
+          late: dt?.late || 0,
+          taskTarget: sp?.[meta.fields.t] || 1,
+          taskDone: sp?.[meta.fields.d] || 0,
+          ach: sp?.[meta.fields.a] || 0,
+          sikap: dt?.sikap,
+          prob: dt?.problem_solving,
+          collab: dt?.kolaborasi,
+          owner: dt?.ownership,
+        });
+      }
+
+      function closeModal() {
+        document.getElementById("monthlyModal").style.display = "none";
+      }
+      document.getElementById("btnReset").onclick = () => {
+        if (confirm("Reset?")) location.reload();
+      };
+      window.onload = init;
+    </script>
+  </body>
+</html>
